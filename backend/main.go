@@ -1,13 +1,11 @@
 package main
 
 import (
-	"context"
 	"log"
-	"os"
 
+	"github.com/PatrickWPA/cvwo-forum/backend/database"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/joho/godotenv"
 )
 
@@ -16,15 +14,11 @@ func main() {
 		log.Fatal("Error loading .env file")
 	}
 
-	dbPool, err := pgxpool.New(context.Background(), os.Getenv("DATABASE_URL"))
+	dbPool, err := database.Connect()
 	if err != nil {
-		log.Fatalf("Unable to create database pool: %v", err)
+		log.Fatal(err)
 	}
 	defer dbPool.Close()
-
-	if err := dbPool.Ping(context.Background()); err != nil {
-		log.Fatalf("Unable to connect to database: %v", err)
-	}
 	log.Println("Connected to the database")
 
 	router := gin.Default()
