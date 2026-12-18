@@ -4,6 +4,7 @@ import (
 	"log"
 
 	"github.com/PatrickWPA/cvwo-forum/backend/database"
+	"github.com/PatrickWPA/cvwo-forum/backend/handlers"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
@@ -42,6 +43,9 @@ func main() {
 		}
 		c.JSON(200, gin.H{"database": "connected"})
 	})
+
+	authHandler := &handlers.AuthHandler{DB: dbPool}
+	router.POST("/api/register", authHandler.Register)
 
 	router.Run(":8080")
 }
