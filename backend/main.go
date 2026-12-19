@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"os"
 
 	"github.com/PatrickWPA/cvwo-forum/backend/database"
 	"github.com/PatrickWPA/cvwo-forum/backend/handlers"
@@ -13,6 +14,10 @@ import (
 func main() {
 	if err := godotenv.Load(); err != nil {
 		log.Fatal("Error loading .env file")
+	}
+	jwtSecret := os.Getenv("JWT_SECRET")
+	if jwtSecret == "" {
+		log.Fatal("JWT_SECRET is not set in .env")
 	}
 
 	dbPool, err := database.Connect()
@@ -44,8 +49,9 @@ func main() {
 		c.JSON(200, gin.H{"database": "connected"})
 	})
 
-	authHandler := &handlers.AuthHandler{DB: dbPool}
+	authHandler := &handlers.AuthHandler{DB: dbPool, JWTSecret: jwtSecret}
 	router.POST("/api/register", authHandler.Register)
+	router.POST("/api/login", authHandler.Login)
 
 	router.Run(":8080")
 }
