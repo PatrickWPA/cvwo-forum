@@ -6,6 +6,7 @@ import (
 
 	"github.com/PatrickWPA/cvwo-forum/backend/database"
 	"github.com/PatrickWPA/cvwo-forum/backend/handlers"
+	"github.com/PatrickWPA/cvwo-forum/backend/middleware"
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
@@ -52,6 +53,9 @@ func main() {
 	authHandler := &handlers.AuthHandler{DB: dbPool, JWTSecret: jwtSecret}
 	router.POST("/api/register", authHandler.Register)
 	router.POST("/api/login", authHandler.Login)
+	protected := router.Group("/api")
+	protected.Use(middleware.RequireAuth(jwtSecret))
+	protected.GET("/me", authHandler.Me)
 
 	router.Run(":8080")
 }

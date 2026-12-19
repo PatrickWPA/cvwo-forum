@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/PatrickWPA/cvwo-forum/backend/middleware"
 	"github.com/PatrickWPA/cvwo-forum/backend/models"
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
@@ -121,4 +122,26 @@ func (h *AuthHandler) Login(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{"token": signedToken, "user": user})
+}
+
+// Me returns the currently logged-in user, based on their token.
+func (h *AuthHandler) Me(c *gin.Context) {
+	userID := c.GetInt(middleware.UserIDKey)
+
+	var user models.User
+	err := h.DB.QueryRow(c.Request.Context(),
+		`SELECT id, username, is_admin, created_at FROM users WHERE id = $1`,
+		userID,
+	).Scan(&user.ID, &user.Username, &user.IsAdmin, &user.CreatedAt)
+
+	if errors.Is(err, pgx.ErrNoRows) {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Account no longer exists"})
+		return
+	}
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not load account"})
+		return
+	}
+
+	c.JSON(http.StatusOK, user)
 }
