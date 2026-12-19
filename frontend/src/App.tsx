@@ -1,24 +1,62 @@
-import { useEffect, useState } from "react";
-
-type PingResponse = {
-  message: string;
-};
+import { AppBar, Button, Container, Toolbar, Typography } from "@mui/material";
+import { Link as RouterLink, Route, Routes, useNavigate } from "react-router-dom";
+import { useAuth } from "./AuthContext";
+import HomePage from "./pages/HomePage";
+import LoginPage from "./pages/LoginPage";
+import RegisterPage from "./pages/RegisterPage";
 
 function App() {
-  const [message, setMessage] = useState<string>("Loading...");
+  const { user, isLoading, logout } = useAuth();
+  const navigate = useNavigate();
 
-  useEffect(() => {
-    fetch("http://localhost:8080/api/ping")
-      .then((response) => response.json())
-      .then((data: PingResponse) => setMessage(data.message))
-      .catch(() => setMessage("Could not reach the backend"));
-  }, []);
+  function handleLogout() {
+    logout();
+    navigate("/");
+  }
 
   return (
-    <div>
-      <h1>CVWO Forum</h1>
-      <p>Backend says: {message}</p>
-    </div>
+    <>
+      <AppBar position="static">
+        <Toolbar>
+          <Typography
+            variant="h6"
+            component={RouterLink}
+            to="/"
+            sx={{ flexGrow: 1, color: "inherit", textDecoration: "none" }}
+          >
+            CVWO Forum
+          </Typography>
+
+          {!isLoading && user && (
+            <>
+              <Typography sx={{ mr: 2 }}>Logged in as {user.username}</Typography>
+              <Button color="inherit" onClick={handleLogout}>
+                Log out
+              </Button>
+            </>
+          )}
+
+          {!isLoading && !user && (
+            <>
+              <Button color="inherit" component={RouterLink} to="/login">
+                Log in
+              </Button>
+              <Button color="inherit" component={RouterLink} to="/register">
+                Register
+              </Button>
+            </>
+          )}
+        </Toolbar>
+      </AppBar>
+
+      <Container sx={{ mt: 4 }}>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+        </Routes>
+      </Container>
+    </>
   );
 }
 
