@@ -59,6 +59,8 @@ func main() {
 	protected.Use(middleware.RequireAuth(jwtSecret))
 	protected.GET("/me", authHandler.Me)
 	protected.POST("/topics", topicHandler.CreateTopic)
+	protected.PUT("/topics/:id", topicHandler.UpdateTopic)
+	protected.DELETE("/topics/:id", topicHandler.DeleteTopic)
 
 	router.Run(":8080")
 }
