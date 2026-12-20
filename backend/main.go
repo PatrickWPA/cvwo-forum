@@ -53,9 +53,12 @@ func main() {
 	authHandler := &handlers.AuthHandler{DB: dbPool, JWTSecret: jwtSecret}
 	router.POST("/api/register", authHandler.Register)
 	router.POST("/api/login", authHandler.Login)
+	topicHandler := &handlers.TopicHandler{DB: dbPool}
+	router.GET("/api/topics", topicHandler.ListTopics)
 	protected := router.Group("/api")
 	protected.Use(middleware.RequireAuth(jwtSecret))
 	protected.GET("/me", authHandler.Me)
+	protected.POST("/topics", topicHandler.CreateTopic)
 
 	router.Run(":8080")
 }
