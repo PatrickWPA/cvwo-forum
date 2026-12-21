@@ -55,12 +55,19 @@ func main() {
 	router.POST("/api/login", authHandler.Login)
 	topicHandler := &handlers.TopicHandler{DB: dbPool}
 	router.GET("/api/topics", topicHandler.ListTopics)
+	router.GET("/api/topics/:id", topicHandler.GetTopic)
+
+	postHandler := &handlers.PostHandler{DB: dbPool}
+	router.GET("/api/topics/:id/posts", postHandler.ListPosts)
 	protected := router.Group("/api")
 	protected.Use(middleware.RequireAuth(jwtSecret))
 	protected.GET("/me", authHandler.Me)
 	protected.POST("/topics", topicHandler.CreateTopic)
 	protected.PUT("/topics/:id", topicHandler.UpdateTopic)
 	protected.DELETE("/topics/:id", topicHandler.DeleteTopic)
+	protected.POST("/topics/:id/posts", postHandler.CreatePost)
+	protected.PUT("/posts/:id", postHandler.UpdatePost)
+	protected.DELETE("/posts/:id", postHandler.DeletePost)
 
 	router.Run(":8080")
 }

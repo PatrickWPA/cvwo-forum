@@ -228,3 +228,32 @@ func (h *TopicHandler) authorizeTopicChange(c *gin.Context, topicID int) bool {
 	}
 	return true
 }
+
+// GetTopic returns a single topic with its creator's username and number of posts.
+func (h *TopicHandler) GetTopic(c *gin.Context) {
+	topicID, ok := parseIDParam(c)
+	if !ok {
+		return
+	}
+
+	var t models.Topic
+	err := h.DB.QueryRow(c.Request.Context(), `
+		SELECT t.id, t.name, t.description, t.user_id, u.username,
+		       (SELECT COUNT(*) FROM posts WHERE topic_id = t.id), t.created_at
+		FROM topics t
+		JOIN users u ON u.id = t.user_id
+		WHERE t.id = $1`,
+		topicID,
+	).Scan(&t.ID, &t.Name, &t.Description, &t.UserID, &t.Username, &t.PostCount, &t.CreatedAt)
+
+	if errors.Is(err, pgx.ErrNoRows) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Topic not found"})
+		return
+	}
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not load topic"})
+		return
+	}
+
+	c.JSON(http.StatusOK, t)
+}

@@ -1,10 +1,15 @@
 import { useEffect, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
-import { Alert, Card, CardContent, CircularProgress, Stack, Typography } from "@mui/material";
+import { Alert, CircularProgress, Stack, Typography } from "@mui/material";
 import { apiRequest } from "../api";
 import { useAuth } from "../AuthContext";
 import NewTopicForm from "../components/NewTopicForm";
+import TopicCard from "../components/TopicCard";
 import type { Topic } from "../types";
+
+function sortByName(topics: Topic[]): Topic[] {
+  return [...topics].sort((a, b) => a.name.localeCompare(b.name));
+}
 
 function HomePage() {
   const { user } = useAuth();
@@ -20,9 +25,15 @@ function HomePage() {
   }, []);
 
   function handleTopicCreated(newTopic: Topic) {
-    setTopics((current) =>
-      [...current, newTopic].sort((a, b) => a.name.localeCompare(b.name)),
-    );
+    setTopics((current) => sortByName([...current, newTopic]));
+  }
+
+  function handleTopicUpdated(updated: Topic) {
+    setTopics((current) => sortByName(current.map((t) => (t.id === updated.id ? updated : t))));
+  }
+
+  function handleTopicDeleted(topicId: number) {
+    setTopics((current) => current.filter((t) => t.id !== topicId));
   }
 
   return (
@@ -50,19 +61,12 @@ function HomePage() {
 
       <Stack spacing={2}>
         {topics.map((topic) => (
-          <Card key={topic.id} variant="outlined">
-            <CardContent>
-              <Typography variant="h6">{topic.name}</Typography>
-              {topic.description && (
-                <Typography color="text.secondary" sx={{ mb: 1 }}>
-                  {topic.description}
-                </Typography>
-              )}
-              <Typography variant="body2" color="text.secondary">
-                {topic.post_count} {topic.post_count === 1 ? "post" : "posts"} · created by {topic.username}
-              </Typography>
-            </CardContent>
-          </Card>
+          <TopicCard
+            key={topic.id}
+            topic={topic}
+            onUpdated={handleTopicUpdated}
+            onDeleted={handleTopicDeleted}
+          />
         ))}
       </Stack>
     </>
