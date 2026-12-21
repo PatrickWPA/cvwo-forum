@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { Link as RouterLink } from "react-router-dom";
 import {
   Alert,
   Box,
@@ -120,7 +121,14 @@ function TopicCard({ topic, onUpdated, onDeleted }: TopicCardProps) {
           </Box>
         ) : (
           <>
-            <Typography variant="h6">{topic.name}</Typography>
+            <Typography
+              variant="h6"
+              component={RouterLink}
+              to={`/topics/${topic.id}`}
+              sx={{ color: "inherit", textDecoration: "none", "&:hover": { textDecoration: "underline" } }}
+            >
+              {topic.name}
+            </Typography>
             {topic.description && (
               <Typography color="text.secondary" sx={{ mb: 1 }}>
                 {topic.description}
