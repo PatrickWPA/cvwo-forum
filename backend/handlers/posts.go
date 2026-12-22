@@ -232,3 +232,23 @@ func (h *PostHandler) DeletePost(c *gin.Context) {
 
 	c.Status(http.StatusNoContent)
 }
+
+// GetPost returns a single post with its author and comment count.
+func (h *PostHandler) GetPost(c *gin.Context) {
+	postID, ok := parseIDParam(c)
+	if !ok {
+		return
+	}
+
+	post, err := h.getPost(c, postID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "Post not found"})
+		return
+	}
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not load post"})
+		return
+	}
+
+	c.JSON(http.StatusOK, post)
+}

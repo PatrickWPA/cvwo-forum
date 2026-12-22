@@ -59,6 +59,10 @@ func main() {
 
 	postHandler := &handlers.PostHandler{DB: dbPool}
 	router.GET("/api/topics/:id/posts", postHandler.ListPosts)
+	router.GET("/api/posts/:id", postHandler.GetPost)
+
+	commentHandler := &handlers.CommentHandler{DB: dbPool}
+	router.GET("/api/posts/:id/comments", commentHandler.ListComments)
 	protected := router.Group("/api")
 	protected.Use(middleware.RequireAuth(jwtSecret))
 	protected.GET("/me", authHandler.Me)
@@ -68,6 +72,9 @@ func main() {
 	protected.POST("/topics/:id/posts", postHandler.CreatePost)
 	protected.PUT("/posts/:id", postHandler.UpdatePost)
 	protected.DELETE("/posts/:id", postHandler.DeletePost)
+	protected.POST("/posts/:id/comments", commentHandler.CreateComment)
+	protected.PUT("/comments/:id", commentHandler.UpdateComment)
+	protected.DELETE("/comments/:id", commentHandler.DeleteComment)
 
 	router.Run(":8080")
 }
