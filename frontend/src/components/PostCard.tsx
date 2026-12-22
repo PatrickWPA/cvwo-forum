@@ -17,6 +17,8 @@ import {
 } from "@mui/material";
 import { apiRequest } from "../api";
 import { useAuth } from "../AuthContext";
+import { formatDate } from "../format";
+import { Link as RouterLink } from "react-router-dom";
 import type { Post } from "../types";
 
 type PostCardProps = {
@@ -24,10 +26,6 @@ type PostCardProps = {
   onUpdated: (post: Post) => void;
   onDeleted: (postId: number) => void;
 };
-
-function formatDate(isoDate: string): string {
-  return new Date(isoDate).toLocaleString();
-}
 
 // PostCard shows one post, with Edit and Delete buttons for its author.
 function PostCard({ post, onUpdated, onDeleted }: PostCardProps) {
@@ -123,7 +121,14 @@ function PostCard({ post, onUpdated, onDeleted }: PostCardProps) {
           </Box>
         ) : (
           <>
-            <Typography variant="h6">{post.title}</Typography>
+            <Typography
+              variant="h6"
+              component={RouterLink}
+              to={`/posts/${post.id}`}
+              sx={{ color: "inherit", textDecoration: "none", "&:hover": { textDecoration: "underline" } }}
+            >
+              {post.title}
+            </Typography>
             <Typography sx={{ whiteSpace: "pre-wrap", my: 1 }}>{post.content}</Typography>
             <Typography variant="body2" color="text.secondary">
               by {post.username} · {formatDate(post.created_at)}

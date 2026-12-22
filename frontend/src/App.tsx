@@ -5,6 +5,7 @@ import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import TopicPage from "./pages/TopicPage";
+import PostPage from "./pages/PostPage";
 
 function App() {
   const { user, isLoading, logout } = useAuth();
@@ -56,6 +57,7 @@ function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/topics/:id" element={<TopicPage />} />
+          <Route path="/posts/:id" element={<PostPage />} />
         </Routes>
       </Container>
     </>

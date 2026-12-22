@@ -30,3 +30,12 @@ export type Post = {
   created_at: string;
   updated_at: string | null;
 };
+export type PostComment = {
+  id: number;
+  post_id: number;
+  user_id: number;
+  username: string;
+  content: string;
+  created_at: string;
+  updated_at: string | null;
+};
