@@ -19,16 +19,18 @@ type PostHandler struct {
 }
 
 // postSelect is the shared query for reading posts with their author and comment count.
+// postSelect is the shared query for reading posts with their topic, author and comment count.
 const postSelect = `
-	SELECT p.id, p.topic_id, p.user_id, u.username, p.title, p.content,
+	SELECT p.id, p.topic_id, t.name, p.user_id, u.username, p.title, p.content,
 	       (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id),
 	       p.created_at, p.updated_at
 	FROM posts p
-	JOIN users u ON u.id = p.user_id`
+	JOIN users u ON u.id = p.user_id
+	JOIN topics t ON t.id = p.topic_id`
 
 // scanPost copies one row from postSelect into a Post.
 func scanPost(row pgx.Row, p *models.Post) error {
-	return row.Scan(&p.ID, &p.TopicID, &p.UserID, &p.Username, &p.Title, &p.Content,
+	return row.Scan(&p.ID, &p.TopicID, &p.TopicName, &p.UserID, &p.Username, &p.Title, &p.Content,
 		&p.CommentCount, &p.CreatedAt, &p.UpdatedAt)
 }
 
@@ -251,4 +253,33 @@ func (h *PostHandler) GetPost(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, post)
+}
+
+// ListMyPosts returns every post written by the logged-in user, newest first.
+func (h *PostHandler) ListMyPosts(c *gin.Context) {
+	userID := c.GetInt(middleware.UserIDKey)
+
+	rows, err := h.DB.Query(c.Request.Context(),
+		postSelect+` WHERE p.user_id = $1 ORDER BY p.created_at DESC`, userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not load your posts"})
+		return
+	}
+	defer rows.Close()
+
+	posts := []models.Post{}
+	for rows.Next() {
+		var p models.Post
+		if err := scanPost(rows, &p); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not load your posts"})
+			return
+		}
+		posts = append(posts, p)
+	}
+	if err := rows.Err(); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not load your posts"})
+		return
+	}
+
+	c.JSON(http.StatusOK, posts)
 }

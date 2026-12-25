@@ -22,6 +22,7 @@ export type Topic = {
 export type Post = {
   id: number;
   topic_id: number;
+  topic_name: string;
   user_id: number;
   username: string;
   title: string;

@@ -3,9 +3,10 @@ import { Link as RouterLink, Route, Routes, useNavigate } from "react-router-dom
 import { useAuth } from "./AuthContext";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
+import MyPostsPage from "./pages/MyPostsPage";
+import PostPage from "./pages/PostPage";
 import RegisterPage from "./pages/RegisterPage";
 import TopicPage from "./pages/TopicPage";
-import PostPage from "./pages/PostPage";
 
 function App() {
   const { user, isLoading, logout } = useAuth();
@@ -31,7 +32,10 @@ function App() {
 
           {!isLoading && user && (
             <>
-              <Typography sx={{ mr: 2 }}>Logged in as {user.username}</Typography>
+              <Button color="inherit" component={RouterLink} to="/my-posts">
+                My posts
+              </Button>
+              <Typography sx={{ mx: 2 }}>Logged in as {user.username}</Typography>
               <Button color="inherit" onClick={handleLogout}>
                 Log out
               </Button>
@@ -58,6 +62,7 @@ function App() {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/topics/:id" element={<TopicPage />} />
           <Route path="/posts/:id" element={<PostPage />} />
+          <Route path="/my-posts" element={<MyPostsPage />} />
         </Routes>
       </Container>
     </>

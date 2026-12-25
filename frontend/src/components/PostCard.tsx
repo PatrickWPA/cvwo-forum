@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
+import { Link as RouterLink } from "react-router-dom";
 import {
   Alert,
   Box,
@@ -12,23 +13,24 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
+  Link,
   TextField,
   Typography,
 } from "@mui/material";
 import { apiRequest } from "../api";
 import { useAuth } from "../AuthContext";
 import { formatDate } from "../format";
-import { Link as RouterLink } from "react-router-dom";
 import type { Post } from "../types";
 
 type PostCardProps = {
   post: Post;
   onUpdated: (post: Post) => void;
   onDeleted: (postId: number) => void;
+  showTopic?: boolean;
 };
 
 // PostCard shows one post, with Edit and Delete buttons for its author.
-function PostCard({ post, onUpdated, onDeleted }: PostCardProps) {
+function PostCard({ post, onUpdated, onDeleted, showTopic = false }: PostCardProps) {
   const { user } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [title, setTitle] = useState(post.title);
@@ -132,8 +134,17 @@ function PostCard({ post, onUpdated, onDeleted }: PostCardProps) {
             <Typography sx={{ whiteSpace: "pre-wrap", my: 1 }}>{post.content}</Typography>
             <Typography variant="body2" color="text.secondary">
               by {post.username} · {formatDate(post.created_at)}
-              {post.updated_at && " (edited)"} · {post.comment_count}{" "}
-              {post.comment_count === 1 ? "comment" : "comments"}
+              {post.updated_at && " (edited)"}
+              {showTopic && (
+                <>
+                  {" · in "}
+                  <Link component={RouterLink} to={`/topics/${post.topic_id}`} underline="hover">
+                    {post.topic_name}
+                  </Link>
+                </>
+              )}
+              {" · "}
+              {post.comment_count} {post.comment_count === 1 ? "comment" : "comments"}
             </Typography>
           </>
         )}

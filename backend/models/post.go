@@ -7,6 +7,7 @@ import "time"
 type Post struct {
 	ID           int        `json:"id"`
 	TopicID      int        `json:"topic_id"`
+	TopicName    string     `json:"topic_name"`
 	UserID       int        `json:"user_id"`
 	Username     string     `json:"username"`
 	Title        string     `json:"title"`

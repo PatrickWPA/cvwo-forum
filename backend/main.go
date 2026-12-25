@@ -66,6 +66,7 @@ func main() {
 	protected := router.Group("/api")
 	protected.Use(middleware.RequireAuth(jwtSecret))
 	protected.GET("/me", authHandler.Me)
+	protected.GET("/me/posts", postHandler.ListMyPosts)
 	protected.POST("/topics", topicHandler.CreateTopic)
 	protected.PUT("/topics/:id", topicHandler.UpdateTopic)
 	protected.DELETE("/topics/:id", topicHandler.DeleteTopic)
