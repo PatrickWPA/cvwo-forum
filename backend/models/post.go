@@ -13,6 +13,9 @@ type Post struct {
 	Title        string     `json:"title"`
 	Content      string     `json:"content"`
 	CommentCount int        `json:"comment_count"`
+	LikeCount    int        `json:"like_count"`
+	DislikeCount int        `json:"dislike_count"`
+	MyVote       int        `json:"my_vote"`
 	CreatedAt    time.Time  `json:"created_at"`
 	UpdatedAt    *time.Time `json:"updated_at"`
 }

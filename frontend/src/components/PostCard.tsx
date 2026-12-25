@@ -20,6 +20,7 @@ import {
 import { apiRequest } from "../api";
 import { useAuth } from "../AuthContext";
 import { formatDate } from "../format";
+import VoteButtons from "./VoteButtons";
 import type { Post } from "../types";
 
 type PostCardProps = {
@@ -150,14 +151,19 @@ function PostCard({ post, onUpdated, onDeleted, showTopic = false }: PostCardPro
         )}
       </CardContent>
 
-      {isAuthor && !isEditing && (
+      {!isEditing && (
         <CardActions>
-          <Button size="small" onClick={startEditing}>
-            Edit
-          </Button>
-          <Button size="small" color="error" onClick={() => setIsConfirmingDelete(true)}>
-            Delete
-          </Button>
+          <VoteButtons post={post} onUpdated={onUpdated} />
+          {isAuthor && (
+            <Box sx={{ ml: "auto" }}>
+              <Button size="small" onClick={startEditing}>
+                Edit
+              </Button>
+              <Button size="small" color="error" onClick={() => setIsConfirmingDelete(true)}>
+                Delete
+              </Button>
+            </Box>
+          )}
         </CardActions>
       )}
 

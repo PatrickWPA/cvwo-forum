@@ -15,6 +15,7 @@ import {
 import { apiRequest } from "../api";
 import { useAuth } from "../AuthContext";
 import CommentCard from "../components/CommentCard";
+import VoteButtons from "../components/VoteButtons";
 import { formatDate } from "../format";
 import type { Post, PostComment } from "../types";
 
@@ -107,6 +108,9 @@ function PostPage() {
           {post.updated_at && " (edited)"}
         </Typography>
         <Typography sx={{ whiteSpace: "pre-wrap" }}>{post.content}</Typography>
+                <Box sx={{ mt: 2 }}>
+          <VoteButtons post={post} onUpdated={setPost} />
+        </Box>
       </Paper>
 
       <Typography variant="h6" gutterBottom>

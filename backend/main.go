@@ -58,9 +58,9 @@ func main() {
 	router.GET("/api/topics/:id", topicHandler.GetTopic)
 
 	postHandler := &handlers.PostHandler{DB: dbPool}
-	router.GET("/api/topics/:id/posts", postHandler.ListPosts)
-	router.GET("/api/posts/:id", postHandler.GetPost)
-	router.GET("/api/search", postHandler.SearchPosts)
+	router.GET("/api/topics/:id/posts", middleware.OptionalAuth(jwtSecret), postHandler.ListPosts)
+	router.GET("/api/posts/:id", middleware.OptionalAuth(jwtSecret), postHandler.GetPost)
+	router.GET("/api/search", middleware.OptionalAuth(jwtSecret), postHandler.SearchPosts)
 
 	commentHandler := &handlers.CommentHandler{DB: dbPool}
 	router.GET("/api/posts/:id/comments", commentHandler.ListComments)
@@ -74,6 +74,7 @@ func main() {
 	protected.POST("/topics/:id/posts", postHandler.CreatePost)
 	protected.PUT("/posts/:id", postHandler.UpdatePost)
 	protected.DELETE("/posts/:id", postHandler.DeletePost)
+	protected.POST("/posts/:id/vote", postHandler.VotePost)
 	protected.POST("/posts/:id/comments", commentHandler.CreateComment)
 	protected.PUT("/comments/:id", commentHandler.UpdateComment)
 	protected.DELETE("/comments/:id", commentHandler.DeleteComment)
