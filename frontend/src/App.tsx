@@ -1,11 +1,13 @@
 import { AppBar, Button, Container, Toolbar, Typography } from "@mui/material";
 import { Link as RouterLink, Route, Routes, useNavigate } from "react-router-dom";
 import { useAuth } from "./AuthContext";
+import SearchBox from "./components/SearchBox";
 import HomePage from "./pages/HomePage";
 import LoginPage from "./pages/LoginPage";
 import MyPostsPage from "./pages/MyPostsPage";
 import PostPage from "./pages/PostPage";
 import RegisterPage from "./pages/RegisterPage";
+import SearchPage from "./pages/SearchPage";
 import TopicPage from "./pages/TopicPage";
 
 function App() {
@@ -29,6 +31,7 @@ function App() {
           >
             CVWO Forum
           </Typography>
+                    <SearchBox />
 
           {!isLoading && user && (
             <>
@@ -63,6 +66,7 @@ function App() {
           <Route path="/topics/:id" element={<TopicPage />} />
           <Route path="/posts/:id" element={<PostPage />} />
           <Route path="/my-posts" element={<MyPostsPage />} />
+                    <Route path="/search" element={<SearchPage />} />
         </Routes>
       </Container>
     </>

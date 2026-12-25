@@ -60,6 +60,7 @@ func main() {
 	postHandler := &handlers.PostHandler{DB: dbPool}
 	router.GET("/api/topics/:id/posts", postHandler.ListPosts)
 	router.GET("/api/posts/:id", postHandler.GetPost)
+	router.GET("/api/search", postHandler.SearchPosts)
 
 	commentHandler := &handlers.CommentHandler{DB: dbPool}
 	router.GET("/api/posts/:id/comments", commentHandler.ListComments)

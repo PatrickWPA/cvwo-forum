@@ -283,3 +283,45 @@ func (h *PostHandler) ListMyPosts(c *gin.Context) {
 
 	c.JSON(http.StatusOK, posts)
 }
+
+// escapeLike makes characters that have a special meaning in SQL LIKE patterns
+// (%, _ and \) match literally, so users can search for them safely.
+func escapeLike(s string) string {
+	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
+}
+
+// SearchPosts returns posts whose title or content contains the search text, newest first.
+func (h *PostHandler) SearchPosts(c *gin.Context) {
+	query := strings.TrimSpace(c.Query("q"))
+	if len(query) < 2 || len(query) > 100 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Search must be 2 to 100 characters"})
+		return
+	}
+	pattern := "%" + escapeLike(query) + "%"
+
+	rows, err := h.DB.Query(c.Request.Context(),
+		postSelect+` WHERE p.title ILIKE $1 OR p.content ILIKE $1
+		             ORDER BY p.created_at DESC
+		             LIMIT 50`, pattern)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not search posts"})
+		return
+	}
+	defer rows.Close()
+
+	posts := []models.Post{}
+	for rows.Next() {
+		var p models.Post
+		if err := scanPost(rows, &p); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not search posts"})
+			return
+		}
+		posts = append(posts, p)
+	}
+	if err := rows.Err(); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not search posts"})
+		return
+	}
+
+	c.JSON(http.StatusOK, posts)
+}
