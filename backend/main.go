@@ -75,6 +75,7 @@ func main() {
 	protected.PUT("/posts/:id", postHandler.UpdatePost)
 	protected.DELETE("/posts/:id", postHandler.DeletePost)
 	protected.POST("/posts/:id/vote", postHandler.VotePost)
+	protected.PUT("/posts/:id/pin", postHandler.PinComment)
 	protected.POST("/posts/:id/comments", commentHandler.CreateComment)
 	protected.PUT("/comments/:id", commentHandler.UpdateComment)
 	protected.DELETE("/comments/:id", commentHandler.DeleteComment)

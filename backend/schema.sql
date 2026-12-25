@@ -39,3 +39,6 @@ CREATE TABLE post_votes (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (user_id, post_id)
 );
+-- Added after comments exists, because posts and comments refer to each other.
+ALTER TABLE posts
+ADD COLUMN pinned_comment_id INTEGER REFERENCES comments(id) ON DELETE SET NULL;

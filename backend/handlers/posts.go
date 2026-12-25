@@ -36,7 +36,7 @@ const postSelect = `
 	       (SELECT COUNT(*) FROM post_votes v WHERE v.post_id = p.id AND v.value = 1),
 	       (SELECT COUNT(*) FROM post_votes v WHERE v.post_id = p.id AND v.value = -1),
 	       COALESCE((SELECT v.value FROM post_votes v WHERE v.post_id = p.id AND v.user_id = @viewer), 0),
-	       p.created_at, p.updated_at
+	    	p.pinned_comment_id, p.created_at, p.updated_at
 	FROM posts p
 	JOIN users u ON u.id = p.user_id
 	JOIN topics t ON t.id = p.topic_id`
@@ -44,7 +44,7 @@ const postSelect = `
 // scanPost copies one row from postSelect into a Post.
 func scanPost(row pgx.Row, p *models.Post) error {
 	return row.Scan(&p.ID, &p.TopicID, &p.TopicName, &p.UserID, &p.Username, &p.Title, &p.Content,
-		&p.CommentCount, &p.LikeCount, &p.DislikeCount, &p.MyVote, &p.CreatedAt, &p.UpdatedAt)
+		&p.CommentCount, &p.LikeCount, &p.DislikeCount, &p.MyVote, &p.PinnedCommentID, &p.CreatedAt, &p.UpdatedAt)
 }
 
 // queryPosts runs postSelect with extra conditions and returns all matching posts.
@@ -349,4 +349,65 @@ func (h *PostHandler) authorizePostChange(c *gin.Context, postID int) bool {
 // (%, _ and \) match literally, so users can search for them safely.
 func escapeLike(s string) string {
 	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
+}
+
+type pinRequest struct {
+	CommentID *int `json:"comment_id"`
+}
+
+// PinComment lets a post's author pin one top-level comment on their post,
+// or unpin it by sending a null comment_id.
+func (h *PostHandler) PinComment(c *gin.Context) {
+	postID, ok := parseIDParam(c)
+	if !ok {
+		return
+	}
+	if !h.authorizePostChange(c, postID) {
+		return
+	}
+
+	var req pinRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
+		return
+	}
+
+	if req.CommentID != nil {
+		var commentPostID int
+		var parentID *int
+		err := h.DB.QueryRow(c.Request.Context(),
+			`SELECT post_id, parent_id FROM comments WHERE id = $1`, *req.CommentID,
+		).Scan(&commentPostID, &parentID)
+
+		if errors.Is(err, pgx.ErrNoRows) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Comment not found"})
+			return
+		}
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not check the comment"})
+			return
+		}
+		if commentPostID != postID {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "You can only pin a comment on this post"})
+			return
+		}
+		if parentID != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Only top-level comments can be pinned"})
+			return
+		}
+	}
+
+	if _, err := h.DB.Exec(c.Request.Context(),
+		`UPDATE posts SET pinned_comment_id = $1 WHERE id = $2`, req.CommentID, postID,
+	); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not update the pinned comment"})
+		return
+	}
+
+	post, err := h.getPost(c, postID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not load the post"})
+		return
+	}
+	c.JSON(http.StatusOK, post)
 }
