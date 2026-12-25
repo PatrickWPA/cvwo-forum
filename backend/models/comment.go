@@ -6,6 +6,7 @@ import "time"
 type Comment struct {
 	ID        int        `json:"id"`
 	PostID    int        `json:"post_id"`
+	ParentID  *int       `json:"parent_id"`
 	UserID    int        `json:"user_id"`
 	Username  string     `json:"username"`
 	Content   string     `json:"content"`

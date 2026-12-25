@@ -22,10 +22,12 @@ type CommentCardProps = {
   comment: PostComment;
   onUpdated: (comment: PostComment) => void;
   onDeleted: (commentId: number) => void;
+  onReply?: () => void;
 };
 
-// CommentCard shows one comment, with Edit and Delete buttons for its author.
-function CommentCard({ comment, onUpdated, onDeleted }: CommentCardProps) {
+// CommentCard shows one comment, with Reply for logged-in users
+// and Edit and Delete for its author.
+function CommentCard({ comment, onUpdated, onDeleted, onReply }: CommentCardProps) {
   const { user } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [content, setContent] = useState(comment.content);
@@ -35,6 +37,7 @@ function CommentCard({ comment, onUpdated, onDeleted }: CommentCardProps) {
 
   // Mirrors the backend rule: only the author may edit or delete a comment.
   const isAuthor = user?.id === comment.user_id;
+  const isReply = comment.parent_id !== null;
 
   function startEditing() {
     setContent(comment.content);
@@ -105,11 +108,16 @@ function CommentCard({ comment, onUpdated, onDeleted }: CommentCardProps) {
       ) : (
         <>
           <Typography sx={{ whiteSpace: "pre-wrap" }}>{comment.content}</Typography>
-          <Box sx={{ mt: 1, display: "flex", alignItems: "center", gap: 1 }}>
+          <Box sx={{ mt: 1, display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
             <Typography variant="body2" color="text.secondary" sx={{ flexGrow: 1 }}>
               {comment.username} · {formatDate(comment.created_at)}
               {comment.updated_at && " (edited)"}
             </Typography>
+            {user && onReply && (
+              <Button size="small" onClick={onReply}>
+                Reply
+              </Button>
+            )}
             {isAuthor && (
               <>
                 <Button size="small" onClick={startEditing}>
@@ -125,9 +133,13 @@ function CommentCard({ comment, onUpdated, onDeleted }: CommentCardProps) {
       )}
 
       <Dialog open={isConfirmingDelete} onClose={() => setIsConfirmingDelete(false)}>
-        <DialogTitle>Delete this comment?</DialogTitle>
+        <DialogTitle>Delete this {isReply ? "reply" : "comment"}?</DialogTitle>
         <DialogContent>
-          <DialogContentText>This cannot be undone.</DialogContentText>
+          <DialogContentText>
+            {isReply
+              ? "This cannot be undone."
+              : "Any replies to it will be deleted too. This cannot be undone."}
+          </DialogContentText>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setIsConfirmingDelete(false)} disabled={isSubmitting}>

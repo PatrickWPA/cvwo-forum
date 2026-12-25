@@ -15,9 +15,16 @@ import {
 import { apiRequest } from "../api";
 import { useAuth } from "../AuthContext";
 import CommentCard from "../components/CommentCard";
+import ReplyForm from "../components/ReplyForm";
 import VoteButtons from "../components/VoteButtons";
 import { formatDate } from "../format";
 import type { Post, PostComment } from "../types";
+
+type ReplyTarget = {
+  threadId: number;
+  commentId: number;
+  username: string;
+};
 
 function PostPage() {
   const { id } = useParams<{ id: string }>();
@@ -30,6 +37,7 @@ function PostPage() {
   const [newComment, setNewComment] = useState("");
   const [commentError, setCommentError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [replyTarget, setReplyTarget] = useState<ReplyTarget | null>(null);
 
   useEffect(() => {
     Promise.all([
@@ -69,13 +77,25 @@ function PostPage() {
     }
   }
 
+  function handleReplyCreated(reply: PostComment) {
+    setComments((current) => [...current, reply]);
+    changeCommentCount(1);
+    setReplyTarget(null);
+  }
+
   function handleCommentUpdated(updated: PostComment) {
     setComments((current) => current.map((cm) => (cm.id === updated.id ? updated : cm)));
   }
 
   function handleCommentDeleted(commentId: number) {
-    setComments((current) => current.filter((cm) => cm.id !== commentId));
-    changeCommentCount(-1);
+    // Deleting a top-level comment also deletes its replies on the server.
+    const removedCount = comments.filter(
+      (cm) => cm.id === commentId || cm.parent_id === commentId,
+    ).length;
+    setComments((current) =>
+      current.filter((cm) => cm.id !== commentId && cm.parent_id !== commentId),
+    );
+    changeCommentCount(-removedCount);
   }
 
   if (isLoading) {
@@ -95,6 +115,9 @@ function PostPage() {
     );
   }
 
+  const topLevelComments = comments.filter((cm) => cm.parent_id === null);
+  const repliesTo = (commentId: number) => comments.filter((cm) => cm.parent_id === commentId);
+
   return (
     <>
       <Link component={RouterLink} to={`/topics/${post.topic_id}`} underline="hover">
@@ -108,7 +131,7 @@ function PostPage() {
           {post.updated_at && " (edited)"}
         </Typography>
         <Typography sx={{ whiteSpace: "pre-wrap" }}>{post.content}</Typography>
-                <Box sx={{ mt: 2 }}>
+        <Box sx={{ mt: 2 }}>
           <VoteButtons post={post} onUpdated={setPost} />
         </Box>
       </Paper>
@@ -145,18 +168,46 @@ function PostPage() {
         </Alert>
       )}
 
-      {comments.length === 0 && (
+      {topLevelComments.length === 0 && (
         <Typography color="text.secondary">No comments yet. Be the first to reply!</Typography>
       )}
 
       <Stack spacing={1.5}>
-        {comments.map((comment) => (
-          <CommentCard
-            key={comment.id}
-            comment={comment}
-            onUpdated={handleCommentUpdated}
-            onDeleted={handleCommentDeleted}
-          />
+        {topLevelComments.map((comment) => (
+          <Box key={comment.id}>
+            <CommentCard
+              comment={comment}
+              onUpdated={handleCommentUpdated}
+              onDeleted={handleCommentDeleted}
+              onReply={() =>
+                setReplyTarget({ threadId: comment.id, commentId: comment.id, username: comment.username })
+              }
+            />
+
+            <Stack spacing={1} sx={{ ml: { xs: 2, sm: 4 }, mt: 1, pl: 2, borderLeft: 2, borderColor: "divider" }}>
+              {repliesTo(comment.id).map((reply) => (
+                <CommentCard
+                  key={reply.id}
+                  comment={reply}
+                  onUpdated={handleCommentUpdated}
+                  onDeleted={handleCommentDeleted}
+                  onReply={() =>
+                    setReplyTarget({ threadId: comment.id, commentId: reply.id, username: reply.username })
+                  }
+                />
+              ))}
+
+              {replyTarget?.threadId === comment.id && (
+                <ReplyForm
+                  postId={post.id}
+                  parentId={replyTarget.commentId}
+                  replyingTo={replyTarget.username}
+                  onCreated={handleReplyCreated}
+                  onCancel={() => setReplyTarget(null)}
+                />
+              )}
+            </Stack>
+          </Box>
         ))}
       </Stack>
     </>

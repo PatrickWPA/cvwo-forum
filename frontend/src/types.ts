@@ -34,6 +34,7 @@ export type Post = {
 export type PostComment = {
   id: number;
   post_id: number;
+  parent_id: number | null;
   user_id: number;
   username: string;
   content: string;

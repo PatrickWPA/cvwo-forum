@@ -13,27 +13,29 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// CommentHandler handles creating, reading, updating and deleting comments.
+// CommentHandler handles creating, reading, updating and deleting comments and replies.
 type CommentHandler struct {
 	DB *pgxpool.Pool
 }
 
 type commentRequest struct {
-	Content string `json:"content"`
+	Content  string `json:"content"`
+	ParentID *int   `json:"parent_id"`
 }
 
 // commentSelect is the shared query for reading comments with their author.
 const commentSelect = `
-	SELECT cm.id, cm.post_id, cm.user_id, u.username, cm.content, cm.created_at, cm.updated_at
+	SELECT cm.id, cm.post_id, cm.parent_id, cm.user_id, u.username, cm.content, cm.created_at, cm.updated_at
 	FROM comments cm
 	JOIN users u ON u.id = cm.user_id`
 
 // scanComment copies one row from commentSelect into a Comment.
 func scanComment(row pgx.Row, cm *models.Comment) error {
-	return row.Scan(&cm.ID, &cm.PostID, &cm.UserID, &cm.Username, &cm.Content, &cm.CreatedAt, &cm.UpdatedAt)
+	return row.Scan(&cm.ID, &cm.PostID, &cm.ParentID, &cm.UserID, &cm.Username, &cm.Content, &cm.CreatedAt, &cm.UpdatedAt)
 }
 
-// ListComments returns all comments on a post, oldest first.
+// ListComments returns all comments and replies on a post, oldest first.
+// The frontend groups replies under their parent using parent_id.
 func (h *CommentHandler) ListComments(c *gin.Context) {
 	postID, ok := parseIDParam(c)
 	if !ok {
@@ -77,7 +79,7 @@ func (h *CommentHandler) ListComments(c *gin.Context) {
 	c.JSON(http.StatusOK, comments)
 }
 
-// CreateComment adds a comment to a post, written by the logged-in user.
+// CreateComment adds a comment or a reply to a post, written by the logged-in user.
 func (h *CommentHandler) CreateComment(c *gin.Context) {
 	postID, ok := parseIDParam(c)
 	if !ok {
@@ -85,17 +87,22 @@ func (h *CommentHandler) CreateComment(c *gin.Context) {
 	}
 	userID := c.GetInt(middleware.UserIDKey)
 
-	content, ok := bindCommentContent(c)
+	req, ok := bindCommentRequest(c)
+	if !ok {
+		return
+	}
+
+	parentID, ok := h.resolveParent(c, postID, req.ParentID)
 	if !ok {
 		return
 	}
 
 	var commentID int
 	err := h.DB.QueryRow(c.Request.Context(), `
-		INSERT INTO comments (post_id, user_id, content)
-		VALUES ($1, $2, $3)
+		INSERT INTO comments (post_id, parent_id, user_id, content)
+		VALUES ($1, $2, $3, $4)
 		RETURNING id`,
-		postID, userID, content,
+		postID, parentID, userID, req.Content,
 	).Scan(&commentID)
 
 	if err != nil {
@@ -118,6 +125,7 @@ func (h *CommentHandler) CreateComment(c *gin.Context) {
 }
 
 // UpdateComment changes the content of the logged-in user's own comment.
+// A comment cannot be moved to a different parent.
 func (h *CommentHandler) UpdateComment(c *gin.Context) {
 	commentID, ok := parseIDParam(c)
 	if !ok {
@@ -127,14 +135,14 @@ func (h *CommentHandler) UpdateComment(c *gin.Context) {
 		return
 	}
 
-	content, ok := bindCommentContent(c)
+	req, ok := bindCommentRequest(c)
 	if !ok {
 		return
 	}
 
 	if _, err := h.DB.Exec(c.Request.Context(),
 		`UPDATE comments SET content = $1, updated_at = NOW() WHERE id = $2`,
-		content, commentID,
+		req.Content, commentID,
 	); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not update comment"})
 		return
@@ -150,6 +158,7 @@ func (h *CommentHandler) UpdateComment(c *gin.Context) {
 }
 
 // DeleteComment removes the logged-in user's own comment.
+// Replies to it are removed too, through ON DELETE CASCADE.
 func (h *CommentHandler) DeleteComment(c *gin.Context) {
 	commentID, ok := parseIDParam(c)
 	if !ok {
@@ -167,21 +176,54 @@ func (h *CommentHandler) DeleteComment(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// bindCommentContent reads and checks the comment text from the request.
+// resolveParent checks the comment being replied to and returns the parent id to store.
+// Replies only go one level deep: replying to a reply joins the same thread.
+// It sends an error response and returns false if the parent is not valid.
+func (h *CommentHandler) resolveParent(c *gin.Context, postID int, requested *int) (*int, bool) {
+	if requested == nil {
+		return nil, true
+	}
+
+	var parentPostID int
+	var grandparentID *int
+	err := h.DB.QueryRow(c.Request.Context(),
+		`SELECT post_id, parent_id FROM comments WHERE id = $1`, *requested,
+	).Scan(&parentPostID, &grandparentID)
+
+	if errors.Is(err, pgx.ErrNoRows) {
+		c.JSON(http.StatusNotFound, gin.H{"error": "The comment you are replying to no longer exists"})
+		return nil, false
+	}
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Could not check the comment you are replying to"})
+		return nil, false
+	}
+	if parentPostID != postID {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "You can only reply to comments on the same post"})
+		return nil, false
+	}
+
+	if grandparentID != nil {
+		return grandparentID, true
+	}
+	return requested, true
+}
+
+// bindCommentRequest reads the request and checks the comment text.
 // If it is not valid, it sends a 400 response and returns false.
-func bindCommentContent(c *gin.Context) (string, bool) {
+func bindCommentRequest(c *gin.Context) (commentRequest, bool) {
 	var req commentRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request body"})
-		return "", false
+		return req, false
 	}
 
-	content := strings.TrimSpace(req.Content)
-	if len(content) < 1 || len(content) > 2000 {
+	req.Content = strings.TrimSpace(req.Content)
+	if len(req.Content) < 1 || len(req.Content) > 2000 {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Comment must be 1 to 2,000 characters"})
-		return "", false
+		return req, false
 	}
-	return content, true
+	return req, true
 }
 
 // getComment loads one comment with its author.
