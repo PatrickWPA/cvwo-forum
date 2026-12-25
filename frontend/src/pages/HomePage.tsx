@@ -43,7 +43,7 @@ function HomePage() {
       </Typography>
 
       {user ? (
-        <NewTopicForm onCreated={handleTopicCreated} />
+        <NewTopicForm existingTopics={topics} onCreated={handleTopicCreated} />
       ) : (
         <Alert severity="info" sx={{ mb: 3 }}>
           Want to start a discussion? <RouterLink to="/login">Log in</RouterLink> or{" "}
