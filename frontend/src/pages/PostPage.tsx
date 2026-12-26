@@ -38,6 +38,7 @@ function PostPage() {
   const [commentError, setCommentError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [replyTarget, setReplyTarget] = useState<ReplyTarget | null>(null);
+  const [pinError, setPinError] = useState<string | null>(null);
 
   useEffect(() => {
     Promise.all([
@@ -96,6 +97,28 @@ function PostPage() {
       current.filter((cm) => cm.id !== commentId && cm.parent_id !== commentId),
     );
     changeCommentCount(-removedCount);
+    // The database clears the pin when a pinned comment is deleted, so match that here.
+    setPost((current) =>
+      current && current.pinned_comment_id === commentId
+        ? { ...current, pinned_comment_id: null }
+        : current,
+    );
+  }
+
+  // Pins the comment, or unpins it if it is already the pinned one.
+  async function handleTogglePin(commentId: number) {
+    if (!post) return;
+    setPinError(null);
+    const newPinnedId = post.pinned_comment_id === commentId ? null : commentId;
+    try {
+      const updated = await apiRequest<Post>(`/posts/${post.id}/pin`, {
+        method: "PUT",
+        body: JSON.stringify({ comment_id: newPinnedId }),
+      });
+      setPost(updated);
+    } catch (err) {
+      setPinError(err instanceof Error ? err.message : "Something went wrong");
+    }
   }
 
   if (isLoading) {
@@ -115,7 +138,14 @@ function PostPage() {
     );
   }
 
-  const topLevelComments = comments.filter((cm) => cm.parent_id === null);
+  // Only the post's author sees the Pin buttons (the backend checks this too).
+  const isPostAuthor = user?.id === post.user_id;
+  const pinnedId = post.pinned_comment_id;
+
+  // Top-level comments, oldest first, with the pinned one moved to the top.
+  const topLevelComments = comments
+    .filter((cm) => cm.parent_id === null)
+    .sort((a, b) => Number(b.id === pinnedId) - Number(a.id === pinnedId));
   const repliesTo = (commentId: number) => comments.filter((cm) => cm.parent_id === commentId);
 
   return (
@@ -168,6 +198,12 @@ function PostPage() {
         </Alert>
       )}
 
+      {pinError && (
+        <Alert severity="error" sx={{ mb: 2 }} onClose={() => setPinError(null)}>
+          {pinError}
+        </Alert>
+      )}
+
       {topLevelComments.length === 0 && (
         <Typography color="text.secondary">No comments yet. Be the first to reply!</Typography>
       )}
@@ -182,6 +218,8 @@ function PostPage() {
               onReply={() =>
                 setReplyTarget({ threadId: comment.id, commentId: comment.id, username: comment.username })
               }
+              isPinned={comment.id === pinnedId}
+              onTogglePin={isPostAuthor ? () => handleTogglePin(comment.id) : undefined}
             />
 
             <Stack spacing={1} sx={{ ml: { xs: 2, sm: 4 }, mt: 1, pl: 2, borderLeft: 2, borderColor: "divider" }}>

@@ -4,6 +4,7 @@ import {
   Alert,
   Box,
   Button,
+  Chip,
   Dialog,
   DialogActions,
   DialogContent,
@@ -13,6 +14,7 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import PushPinIcon from "@mui/icons-material/PushPin";
 import { apiRequest } from "../api";
 import { useAuth } from "../AuthContext";
 import { formatDate } from "../format";
@@ -23,11 +25,20 @@ type CommentCardProps = {
   onUpdated: (comment: PostComment) => void;
   onDeleted: (commentId: number) => void;
   onReply?: () => void;
+  isPinned?: boolean;
+  onTogglePin?: () => void;
 };
 
-// CommentCard shows one comment, with Reply for logged-in users
-// and Edit and Delete for its author.
-function CommentCard({ comment, onUpdated, onDeleted, onReply }: CommentCardProps) {
+// CommentCard shows one comment, with Reply for logged-in users,
+// Edit and Delete for its author, and Pin or Unpin for the post's author.
+function CommentCard({
+  comment,
+  onUpdated,
+  onDeleted,
+  onReply,
+  isPinned = false,
+  onTogglePin,
+}: CommentCardProps) {
   const { user } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [content, setContent] = useState(comment.content);
@@ -78,11 +89,24 @@ function CommentCard({ comment, onUpdated, onDeleted, onReply }: CommentCardProp
   }
 
   return (
-    <Paper variant="outlined" sx={{ p: 2 }}>
+    <Paper
+      variant="outlined"
+      sx={{ p: 2, ...(isPinned && { borderColor: "primary.main", borderWidth: 2 }) }}
+    >
       {error && (
         <Alert severity="error" sx={{ mb: 1 }}>
           {error}
         </Alert>
+      )}
+
+      {isPinned && (
+        <Chip
+          icon={<PushPinIcon />}
+          label="Pinned by author"
+          size="small"
+          color="primary"
+          sx={{ mb: 1 }}
+        />
       )}
 
       {isEditing ? (
@@ -116,6 +140,11 @@ function CommentCard({ comment, onUpdated, onDeleted, onReply }: CommentCardProp
             {user && onReply && (
               <Button size="small" onClick={onReply}>
                 Reply
+              </Button>
+            )}
+            {onTogglePin && (
+              <Button size="small" onClick={onTogglePin}>
+                {isPinned ? "Unpin" : "Pin"}
               </Button>
             )}
             {isAuthor && (

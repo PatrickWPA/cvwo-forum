@@ -28,6 +28,10 @@ export type Post = {
   title: string;
   content: string;
   comment_count: number;
+  like_count: number;
+  dislike_count: number;
+  my_vote: -1 | 0 | 1;
+  pinned_comment_id: number | null;
   created_at: string;
   updated_at: string | null;
 };
