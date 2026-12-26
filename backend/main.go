@@ -33,8 +33,15 @@ func main() {
 
 	router := gin.Default()
 
+	// The website allowed to call this API. Online, FRONTEND_URL is set to the
+	// real frontend address; on your laptop it falls back to the Vite dev server.
+	frontendURL := os.Getenv("FRONTEND_URL")
+	if frontendURL == "" {
+		frontendURL = "http://localhost:5173"
+	}
+
 	router.Use(cors.New(cors.Config{
-		AllowOrigins: []string{"http://localhost:5173"},
+		AllowOrigins: []string{frontendURL},
 		AllowMethods: []string{"GET", "POST", "PUT", "DELETE"},
 		AllowHeaders: []string{"Content-Type", "Authorization"},
 	}))
