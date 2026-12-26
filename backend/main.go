@@ -13,12 +13,15 @@ import (
 )
 
 func main() {
+	// .env is optional: on your laptop it holds the settings, while in Docker
+	// (and later online) the settings come from real environment variables instead.
 	if err := godotenv.Load(); err != nil {
-		log.Fatal("Error loading .env file")
+		log.Println("No .env file found, using environment variables")
 	}
+
 	jwtSecret := os.Getenv("JWT_SECRET")
 	if jwtSecret == "" {
-		log.Fatal("JWT_SECRET is not set in .env")
+		log.Fatal("JWT_SECRET is not set")
 	}
 
 	dbPool, err := database.Connect()
